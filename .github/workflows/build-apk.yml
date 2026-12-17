@@ -1,4 +1,4 @@
-name: Build Signed Release APK
+﻿name: Build Signed Release APK
 
 on:
   push:
@@ -22,7 +22,10 @@ jobs:
       - name: Accept Android SDK Licenses
         shell: bash
         run: |
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          set +o pipefail
+          yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses >/dev/null 2>&1 || true
+          set -o pipefail
 
       - name: Ensure Gradle Wrapper exists and is executable
         shell: bash
