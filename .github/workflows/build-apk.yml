@@ -31,7 +31,7 @@ jobs:
         shell: bash
         run: |
           if [ ! -f "./gradlew" ]; then
-            gradle wrapper --gradle-version 8.7 --distribution-type all
+            gradle wrapper --gradle-version 8.10.2 --distribution-type all
           fi
           chmod +x ./gradlew
 
