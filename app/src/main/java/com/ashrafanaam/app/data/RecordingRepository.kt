@@ -1,6 +1,7 @@
-package com.ashrafanaam.app.data
+﻿package com.ashrafanaam.app.data
 
 import android.content.Context
+import android.media.MediaMetadataRetriever
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -20,6 +21,8 @@ data class AudioRecordItem(
     val title: String,
     val filePath: String,
     val createdAt: String,
+    val durationText: String,
+    val sizeText: String,
     val source: RecordingSource
 )
 
@@ -53,18 +56,47 @@ object RecordingRepository {
         _callPromptVisible.value = visible
     }
 
+    private fun formatSize(bytes: Long): String {
+        val kb = bytes / 1024.0
+        return if (kb < 1024.0) {
+            String.format(Locale.US, "%.1f KB", kb)
+        } else {
+            String.format(Locale.US, "%.1f MB", kb / 1024.0)
+        }
+    }
+
+    private fun formatDuration(file: File): String {
+        return try {
+            val retriever = MediaMetadataRetriever()
+            retriever.setDataSource(file.absolutePath)
+            val ms = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
+            retriever.release()
+            val totalSec = (ms / 1000L).coerceAtLeast(0L)
+            String.format(Locale.US, "%02d:%02d", totalSec / 60L, totalSec % 60L)
+        } catch (_: Exception) {
+            "00:00"
+        }
+    }
+
     fun loadExistingFiles(context: Context) {
         val baseDir = File(context.getExternalFilesDir(null), "recordings")
-        if (!baseDir.exists()) return
+        if (!baseDir.exists()) {
+            _generalRecordings.value = emptyList()
+            _callRecordings.value = emptyList()
+            return
+        }
 
         val formatter = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault())
-        val files = baseDir.listFiles()?.sortedByDescending { it.lastModified() } ?: emptyList()
+        val files = baseDir.listFiles()?.filter { it.isFile }?.sortedByDescending { it.lastModified() } ?: emptyList()
 
         val generalList = mutableListOf<AudioRecordItem>()
         val callList = mutableListOf<AudioRecordItem>()
 
         files.forEachIndexed { idx, file ->
             val dateStr = formatter.format(Date(file.lastModified()))
+            val duration = formatDuration(file)
+            val size = formatSize(file.length())
+
             when {
                 file.name.startsWith("call_") -> {
                     callList.add(
@@ -73,6 +105,8 @@ object RecordingRepository {
                             title = "مكالمة #${callList.size + 1}",
                             filePath = file.absolutePath,
                             createdAt = dateStr,
+                            durationText = duration,
+                            sizeText = size,
                             source = RecordingSource.CALL
                         )
                     )
@@ -84,6 +118,8 @@ object RecordingRepository {
                             title = "تسجيل كلمة #${generalList.size + 1}",
                             filePath = file.absolutePath,
                             createdAt = dateStr,
+                            durationText = duration,
+                            sizeText = size,
                             source = RecordingSource.KEYWORD_TRIGGER
                         )
                     )
@@ -95,6 +131,8 @@ object RecordingRepository {
                             title = "تسجيل صوتي #${generalList.size + 1}",
                             filePath = file.absolutePath,
                             createdAt = dateStr,
+                            durationText = duration,
+                            sizeText = size,
                             source = RecordingSource.MANUAL
                         )
                     )
@@ -106,25 +144,16 @@ object RecordingRepository {
         _callRecordings.value = callList
     }
 
-    fun registerNewRecording(context: Context, file: File, source: RecordingSource) {
-        val formatter = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault())
-        val item = AudioRecordItem(
-            id = System.currentTimeMillis(),
-            title = when (source) {
-                RecordingSource.MANUAL -> "تسجيل صوتي (${file.nameWithoutExtension})"
-                RecordingSource.KEYWORD_TRIGGER -> "تسجيل تلقائي بالكلمة"
-                RecordingSource.CALL -> "تسجيل مكالمة (${file.nameWithoutExtension})"
-            },
-            filePath = file.absolutePath,
-            createdAt = formatter.format(Date()),
-            source = source
-        )
+    fun deleteFromAppOnly(context: Context, item: AudioRecordItem): Boolean {
+        _generalRecordings.value = _generalRecordings.value.filterNot { it.id == item.id }
+        _callRecordings.value = _callRecordings.value.filterNot { it.id == item.id }
+        return true
+    }
 
-        if (source == RecordingSource.CALL) {
-            _callRecordings.value = listOf(item) + _callRecordings.value
-        } else {
-            _generalRecordings.value = listOf(item) + _generalRecordings.value
-        }
+    fun deleteFromAppAndDevice(context: Context, item: AudioRecordItem): Boolean {
+        val file = File(item.filePath)
+        val deleted = if (file.exists()) file.delete() else true
         loadExistingFiles(context)
+        return deleted
     }
 }
