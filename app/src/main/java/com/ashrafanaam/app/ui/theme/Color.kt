@@ -18,7 +18,7 @@ val DarkTextSecondary = Color(0xFFD0D0D0)
 
 val DangerCrimson = Color(0xFFB83B2E)
 
-// Compatibility aliases for legacy screens/theme references
+// Compatibility aliases aligned to strict v1.0.0 tokens
 val TealPrimary = LightPrimary
 val PureWhite = LightBackground
 val GoldHighlight = DarkPrimary

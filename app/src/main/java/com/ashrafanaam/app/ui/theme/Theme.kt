@@ -17,7 +17,8 @@ private val AppLightColorScheme = lightColorScheme(
     surface = LightSurface,
     onSurface = LightTextPrimary,
     surfaceVariant = LightSurface,
-    onSurfaceVariant = LightTextSecondary
+    onSurfaceVariant = LightTextSecondary,
+    outline = LightTextSecondary
 )
 
 private val AppDarkColorScheme = darkColorScheme(
@@ -32,7 +33,8 @@ private val AppDarkColorScheme = darkColorScheme(
     surface = DarkSurface,
     onSurface = DarkTextPrimary,
     surfaceVariant = DarkSurface,
-    onSurfaceVariant = DarkTextSecondary
+    onSurfaceVariant = DarkTextSecondary,
+    outline = DarkTextSecondary
 )
 
 @Composable
