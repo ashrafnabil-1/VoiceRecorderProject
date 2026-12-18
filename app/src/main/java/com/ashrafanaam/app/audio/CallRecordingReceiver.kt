@@ -1,4 +1,4 @@
-package com.ashrafanaam.app.audio
+﻿package com.ashrafanaam.app.audio
 
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -26,7 +26,7 @@ class CallRecordingReceiver : BroadcastReceiver() {
             TelephonyManager.EXTRA_STATE_IDLE -> {
                 RecordingRepository.setCallPromptVisible(false)
                 if (VoiceRecordingService.isRecording.value) {
-                    VoiceRecordingService.stopRecording(context)
+                    VoiceRecordingService.stopAndSave(context)
                 }
                 val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
                 manager.cancel(CALL_PROMPT_NOTIFICATION_ID)
@@ -57,7 +57,7 @@ class CallRecordingReceiver : BroadcastReceiver() {
         )
 
         val cancelIntent = Intent(context, VoiceRecordingService::class.java).apply {
-            action = VoiceRecordingService.ACTION_STOP_RECORDING
+            action = VoiceRecordingService.ACTION_CANCEL_AND_DISCARD
         }
         val cancelPending = PendingIntent.getService(
             context,
