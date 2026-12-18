@@ -156,4 +156,10 @@ object RecordingRepository {
         loadExistingFiles(context)
         return deleted
     }
+
+    fun registerNewRecording(context: Context, file: File, source: RecordingSource) {
+        if (file.exists() && file.length() > 0L) {
+            loadExistingFiles(context)
+        }
+    }
 }

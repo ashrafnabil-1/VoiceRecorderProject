@@ -103,7 +103,7 @@ fun RecorderTabScreen(modifier: Modifier = Modifier) {
                     val count = waveform.size.coerceAtLeast(1)
                     val gap = 6.dp.toPx()
                     val barWidth = ((size.width - gap * (count - 1)) / count).coerceAtLeast(4f)
-                    waveform.forEachIndexed { idx, amp ->
+                    waveform.forEachIndexed { idx: Int, amp: Float ->
                         val barHeight = (size.height * amp).coerceAtLeast(10f)
                         val x = idx * (barWidth + gap)
                         val y = (size.height - barHeight) / 2f

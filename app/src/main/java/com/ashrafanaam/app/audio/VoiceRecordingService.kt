@@ -1,4 +1,4 @@
-package com.ashrafanaam.app.audio
+﻿package com.ashrafanaam.app.audio
 
 import android.app.Notification
 import android.app.NotificationChannel
@@ -35,6 +35,7 @@ class VoiceRecordingService : Service() {
     private var currentOutputFile: File? = null
     private var currentSource: RecordingSource = RecordingSource.MANUAL
     private var keywordWatcherJob: Job? = null
+    private var timerJob: Job? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -52,20 +53,18 @@ class VoiceRecordingService : Service() {
                     .getOrDefault(RecordingSource.MANUAL)
                 startRecordingInternal(source)
             }
-            ACTION_STOP_RECORDING -> {
-                stopRecordingInternal()
-                if (!_isKeywordListening.value) {
-                    stopSelf()
-                }
+            ACTION_STOP_AND_SAVE -> {
+                stopRecordingInternal(discard = false)
+                if (!_isKeywordListening.value) stopSelf()
             }
-            ACTION_START_KEYWORD_WATCH -> {
-                startKeywordWatcher()
+            ACTION_CANCEL_AND_DISCARD -> {
+                stopRecordingInternal(discard = true)
+                if (!_isKeywordListening.value) stopSelf()
             }
+            ACTION_START_KEYWORD_WATCH -> startKeywordWatcher()
             ACTION_STOP_KEYWORD_WATCH -> {
                 stopKeywordWatcher()
-                if (!_isRecording.value) {
-                    stopSelf()
-                }
+                if (!_isRecording.value) stopSelf()
             }
         }
         return START_STICKY
@@ -112,13 +111,37 @@ class VoiceRecordingService : Service() {
             currentOutputFile = outFile
             currentSource = source
             _isRecording.value = true
+            _elapsedSeconds.value = 0L
+            startTimerAndWaveform()
         } catch (_: Exception) {
             recorder.release()
             _isRecording.value = false
         }
     }
 
-    private fun stopRecordingInternal() {
+    private fun startTimerAndWaveform() {
+        timerJob?.cancel()
+        timerJob = serviceScope.launch {
+            while (isActive && _isRecording.value) {
+                delay(200L)
+                val amp = try {
+                    val maxAmp = mediaRecorder?.maxAmplitude ?: 0
+                    (maxAmp / 32767f).coerceIn(0.08f, 1f)
+                } catch (_: Exception) {
+                    0.15f
+                }
+                val current = _waveformAmplitudes.value.toMutableList()
+                if (current.size >= 28) current.removeAt(0)
+                current.add(amp)
+                _waveformAmplitudes.value = current
+                _elapsedSeconds.value += 1L
+            }
+        }
+    }
+
+    private fun stopRecordingInternal(discard: Boolean) {
+        timerJob?.cancel()
+        timerJob = null
         if (!_isRecording.value) return
         try {
             mediaRecorder?.apply {
@@ -130,12 +153,17 @@ class VoiceRecordingService : Service() {
         } finally {
             mediaRecorder = null
             _isRecording.value = false
-            currentOutputFile?.let { file ->
-                if (file.exists() && file.length() > 0L) {
-                    RecordingRepository.registerNewRecording(this, file, currentSource)
+            _elapsedSeconds.value = 0L
+            val file = currentOutputFile
+            val source = currentSource
+            currentOutputFile = null
+            if (file != null) {
+                if (discard) {
+                    if (file.exists()) file.delete()
+                } else if (file.exists() && file.length() > 0L) {
+                    RecordingRepository.registerNewRecording(this, file, source)
                 }
             }
-            currentOutputFile = null
         }
     }
 
@@ -180,7 +208,7 @@ class VoiceRecordingService : Service() {
                             if (peak > 9500) {
                                 startRecordingInternal(RecordingSource.KEYWORD_TRIGGER)
                                 delay(6000L)
-                                stopRecordingInternal()
+                                stopRecordingInternal(discard = false)
                             }
                         }
                     }
@@ -188,10 +216,7 @@ class VoiceRecordingService : Service() {
                 }
             } catch (_: Exception) {
             } finally {
-                try {
-                    audioRecord.stop()
-                } catch (_: Exception) {
-                }
+                try { audioRecord.stop() } catch (_: Exception) {}
                 audioRecord.release()
                 _isKeywordListening.value = false
                 RecordingRepository.setKeywordWatchEnabled(false)
@@ -212,9 +237,7 @@ class VoiceRecordingService : Service() {
                 CHANNEL_ID,
                 "تسجيل الصوت",
                 NotificationManager.IMPORTANCE_LOW
-            ).apply {
-                setShowBadge(false)
-            }
+            ).apply { setShowBadge(false) }
             val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             manager.createNotificationChannel(channel)
         }
@@ -232,7 +255,7 @@ class VoiceRecordingService : Service() {
 
     override fun onDestroy() {
         stopKeywordWatcher()
-        stopRecordingInternal()
+        stopRecordingInternal(discard = false)
         serviceScope.cancel()
         super.onDestroy()
     }
@@ -241,7 +264,8 @@ class VoiceRecordingService : Service() {
         const val CHANNEL_ID = "voice_recorder_channel"
         const val NOTIFICATION_ID = 1001
         const val ACTION_START_RECORDING = "com.ashrafanaam.app.action.START_RECORDING"
-        const val ACTION_STOP_RECORDING = "com.ashrafanaam.app.action.STOP_RECORDING"
+        const val ACTION_STOP_AND_SAVE = "com.ashrafanaam.app.action.STOP_AND_SAVE"
+        const val ACTION_CANCEL_AND_DISCARD = "com.ashrafanaam.app.action.CANCEL_AND_DISCARD"
         const val ACTION_START_KEYWORD_WATCH = "com.ashrafanaam.app.action.START_KEYWORD_WATCH"
         const val ACTION_STOP_KEYWORD_WATCH = "com.ashrafanaam.app.action.STOP_KEYWORD_WATCH"
         const val EXTRA_SOURCE = "extra_source"
@@ -251,6 +275,12 @@ class VoiceRecordingService : Service() {
 
         private val _isKeywordListening = MutableStateFlow(false)
         val isKeywordListening: StateFlow<Boolean> = _isKeywordListening.asStateFlow()
+
+        private val _elapsedSeconds = MutableStateFlow(0L)
+        val elapsedSeconds: StateFlow<Long> = _elapsedSeconds.asStateFlow()
+
+        private val _waveformAmplitudes = MutableStateFlow(List(28) { 0.14f })
+        val waveformAmplitudes: StateFlow<List<Float>> = _waveformAmplitudes.asStateFlow()
 
         fun startRecording(context: Context, source: RecordingSource = RecordingSource.MANUAL) {
             val intent = Intent(context, VoiceRecordingService::class.java).apply {
@@ -264,11 +294,16 @@ class VoiceRecordingService : Service() {
             }
         }
 
-        fun stopRecording(context: Context) {
-            val intent = Intent(context, VoiceRecordingService::class.java).apply {
-                action = ACTION_STOP_RECORDING
-            }
-            context.startService(intent)
+        fun stopAndSave(context: Context) {
+            context.startService(Intent(context, VoiceRecordingService::class.java).apply {
+                action = ACTION_STOP_AND_SAVE
+            })
+        }
+
+        fun cancelAndDiscard(context: Context) {
+            context.startService(Intent(context, VoiceRecordingService::class.java).apply {
+                action = ACTION_CANCEL_AND_DISCARD
+            })
         }
 
         fun toggleKeywordWatch(context: Context, enable: Boolean) {
