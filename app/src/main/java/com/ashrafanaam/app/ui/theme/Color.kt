@@ -1,16 +1,19 @@
-package com.ashrafanaam.app.ui.theme
+﻿package com.ashrafanaam.app.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-val CreamBackground = Color(0xFFFBF8F4)
-val TealPrimary = Color(0xFF0F766E)
-val ExpenseCrimson = Color(0xFFB83B2E)
-val CharcoalInk = Color(0xFF2B2B2B)
-val PureWhite = Color(0xFFFFFFFF)
-val WarmSandSurface = Color(0xFFEFE5D8)
-val GoldHighlight = Color(0xFFE9C46A)
+// Light Mode (Strict Palette - no #888)
+val LightBackground = Color(0xFFFFFFFF)
+val LightPrimary = Color(0xFF0DFFE3)
+val LightSurface = Color(0xFFF4F7F8)
+val LightTextPrimary = Color(0xFF000000)
+val LightTextSecondary = Color(0xFF3A434B)
 
-val DarkBackground = Color(0xFF141414)
-val DarkSurface = Color(0xFF1E1E1E)
-val DarkSurfaceVariant = Color(0xFF2A2A2A)
-val LightOnDark = Color(0xFFF5F2ED)
+// Dark Mode (Strict Palette - no #888)
+val DarkBackground = Color(0xFF000000)
+val DarkSurface = Color(0xFF222222)
+val DarkPrimary = Color(0xFFC90571)
+val DarkTextPrimary = Color(0xFFFFFFFF)
+val DarkTextSecondary = Color(0xFFD0D0D0)
+
+val DangerCrimson = Color(0xFFB83B2E)
