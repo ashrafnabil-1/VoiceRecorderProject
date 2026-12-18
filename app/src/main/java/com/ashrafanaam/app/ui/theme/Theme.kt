@@ -1,4 +1,4 @@
-package com.ashrafanaam.app.ui.theme
+﻿package com.ashrafanaam.app.ui.theme
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -6,33 +6,33 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 
 private val AppLightColorScheme = lightColorScheme(
-    primary = TealPrimary,
-    onPrimary = PureWhite,
-    secondary = GoldHighlight,
-    onSecondary = CharcoalInk,
-    tertiary = ExpenseCrimson,
-    onTertiary = PureWhite,
-    background = CreamBackground,
-    onBackground = CharcoalInk,
-    surface = PureWhite,
-    onSurface = CharcoalInk,
-    surfaceVariant = WarmSandSurface,
-    onSurfaceVariant = CharcoalInk
+    primary = LightPrimary,
+    onPrimary = LightTextPrimary,
+    secondary = LightTextSecondary,
+    onSecondary = LightBackground,
+    tertiary = DangerCrimson,
+    onTertiary = LightTextPrimary,
+    background = LightBackground,
+    onBackground = LightTextPrimary,
+    surface = LightSurface,
+    onSurface = LightTextPrimary,
+    surfaceVariant = LightSurface,
+    onSurfaceVariant = LightTextSecondary
 )
 
 private val AppDarkColorScheme = darkColorScheme(
-    primary = TealPrimary,
-    onPrimary = PureWhite,
-    secondary = GoldHighlight,
-    onSecondary = CharcoalInk,
-    tertiary = ExpenseCrimson,
-    onTertiary = PureWhite,
+    primary = DarkPrimary,
+    onPrimary = DarkTextPrimary,
+    secondary = DarkTextSecondary,
+    onSecondary = DarkBackground,
+    tertiary = DangerCrimson,
+    onTertiary = DarkTextPrimary,
     background = DarkBackground,
-    onBackground = LightOnDark,
+    onBackground = DarkTextPrimary,
     surface = DarkSurface,
-    onSurface = LightOnDark,
-    surfaceVariant = DarkSurfaceVariant,
-    onSurfaceVariant = LightOnDark
+    onSurface = DarkTextPrimary,
+    surfaceVariant = DarkSurface,
+    onSurfaceVariant = DarkTextSecondary
 )
 
 @Composable
@@ -43,6 +43,7 @@ fun NativeAppTheme(
     val colorScheme = if (darkTheme) AppDarkColorScheme else AppLightColorScheme
     MaterialTheme(
         colorScheme = colorScheme,
+        typography = ArabicTypography,
         content = content
     )
 }
