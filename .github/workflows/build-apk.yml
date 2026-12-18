@@ -27,11 +27,13 @@ jobs:
           yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses >/dev/null 2>&1 || true
           set -o pipefail
 
-      - name: Ensure Gradle Wrapper exists and is executable
+      - name: Configure Gradle Wrapper 8.10.2
         shell: bash
         run: |
           if [ ! -f "./gradlew" ]; then
             gradle wrapper --gradle-version 8.10.2 --distribution-type all
+          else
+            sed -i 's|gradle-.*-all.zip|gradle-8.10.2-all.zip|g' gradle/wrapper/gradle-wrapper.properties
           fi
           chmod +x ./gradlew
 
